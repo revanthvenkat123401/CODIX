@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Login - CODIX</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            padding: 2.5rem;
+        }
+
+        .login-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+        }
+
+        .error-msg {
+            color: var(--danger);
+            margin-top: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+
+        .success-msg {
+            color: #22c55e;
+            margin-top: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card login-card">
+        <div class="login-icon">
+            <i class="fas fa-user-shield"></i>
+        </div>
+        <h2 style="margin-bottom: 0.5rem;">Teacher Access</h2>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('signin')">Sign In</div>
+            <div class="tab" onclick="switchTab('register')">Register</div>
+        </div>
+
+        <!-- Sign In Form -->
+        <div id="signin-section" class="form-section active">
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Welcome back! Please sign in.</p>
+            <form id="signin-form">
+                <div style="margin-bottom: 1.5rem; text-align: left;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Roll Number</label>
+                    <input type="text" id="loginId" placeholder="Enter Roll Number"
+                        style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                </div>
+                <div style="margin-bottom: 1rem; text-align: left;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+                        <input type="checkbox" id="useAdmin" />
+                        Sign in with Admin Key
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; justify-content: center;">
+                    Secure Login <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Register Form -->
+        <div id="register-section" class="form-section">
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">New Teacher? Create an account.</p>
+            <form id="register-form">
+                <div style="margin-bottom: 1rem; text-align: left;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Roll Number</label>
+                    <input type="text" id="regRoll" placeholder="Enter Roll Number" required
+                        style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                </div>
+                <div style="margin-bottom: 1rem; text-align: left;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Name</label>
+                    <input type="text" id="regName" placeholder="Enter Full Name" required
+                        style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                </div>
+                <div style="margin-bottom: 1.5rem; text-align: left;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Department</label>
+                    <input type="text" id="regDept" placeholder="e.g. CSE, ECE" required
+                        style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; justify-content: center; background: var(--secondary);">
+                    Register <i class="fas fa-user-plus" style="margin-left: 8px;"></i>
+                </button>
+            </form>
+        </div>
+
+        <div id="error-msg" class="error-msg"></div>
+        <div id="success-msg" class="success-msg"></div>
+    </div>
+
+    <script>
+        const IS_NODE = location.port === '3000';
+        const HOSTNAME = location.hostname || 'localhost';
+        const API_BASE = IS_NODE ? '' : `http://${HOSTNAME}:3000`;
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+            
+            if (tabName === 'signin') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('signin-section').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('register-section').classList.add('active');
+            }
+            hideMessages();
+        }
+
+        function hideMessages() {
+            document.getElementById('error-msg').style.display = 'none';
+            document.getElementById('success-msg').style.display = 'none';
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-msg');
+            if (msg.includes('Failed to fetch')) {
+                el.textContent = 'Server not reachable. Please start the backend (node server.js).';
+            } else {
+                el.textContent = msg;
+            }
+            el.style.display = 'block';
+            shakeCard();
+        }
+
+        function showSuccess(msg) {
+            const el = document.getElementById('success-msg');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        function shakeCard() {
+            const card = document.querySelector('.login-card');
+            card.style.transform = 'translateX(10px)';
+            setTimeout(() => card.style.transform = 'translateX(0)', 100);
+        }
+
+        // Sign In Logic
+        document.getElementById('signin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessages();
+            
+            const id = document.getElementById('loginId').value;
+            const useAdmin = document.getElementById('useAdmin').checked;
+
+            try {
+                if (useAdmin) {
+                    const res = await fetch(`${API_BASE}/api/auth`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'x-admin-key': id },
+                        body: JSON.stringify({})
+                    });
+                    if (res.ok) {
+                        localStorage.setItem('teacherAuth', 'true');
+                        localStorage.setItem('teacherName', 'Admin');
+                        window.location.href = 'search.html';
+                        return;
+                    }
+                    throw new Error('Admin key invalid');
+                } else {
+                    const rn = (id || '').trim().toLowerCase();
+                    // First try teacher login
+                    const res = await fetch(`${API_BASE}/api/teacher/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ rollNumber: rn })
+                    });
+                    
+                    if (res.ok) {
+                        const data = await res.json();
+                        localStorage.setItem('teacherAuth', 'true');
+                        localStorage.setItem('teacherName', data.teacher.name);
+                        localStorage.setItem('teacherRoll', data.teacher.rollNumber);
+                        window.location.href = 'search.html';
+                        return;
+                    }
+                    
+                    // If teacher login fails, check if it's a student (legacy support or if user meant student login)
+                    // But requirement says "teacher rollnumber only". 
+                    // Let's assume if teacher login fails, we might check student or just fail.
+                    // Given the prompt "sign in is only the teacher rollnumber", I'll stick to teacher login.
+                    // But if the previous code allowed students, maybe I should keep it?
+                    // User said "Teacher Access". I will stick to the new teacher table.
+                    // If 404, maybe they need to register.
+                    
+                    if (res.status === 404) {
+                        throw new Error('Teacher not found. Please register.');
+                    }
+                    throw new Error('Login failed');
+                }
+            } catch (err) {
+                showError(err.message);
+            }
+        });
+
+        // Register Logic
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessages();
+
+            const rollNumber = document.getElementById('regRoll').value.trim().toLowerCase();
+            const name = document.getElementById('regName').value.trim();
+            const department = document.getElementById('regDept').value.trim();
+
+            try {
+                const res = await fetch(`${API_BASE}/api/teacher/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rollNumber, name, department })
+                });
+
+                if (res.ok) {
+                    showSuccess('Registration successful! Please Sign In.');
+                    setTimeout(() => switchTab('signin'), 1500);
+                } else {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Registration failed');
+                }
+            } catch (err) {
+                showError(err.message);
+            }
+        });
+    </script>
+</body>
+
+</html>

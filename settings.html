@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - CODIX</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        if (localStorage.getItem('teacherAuth') !== 'true') {
+            window.location.href = 'index.html';
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-cubes"></i>
+                <span>CODIX</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="search.html" class="nav-link">
+                    <i class="fas fa-search"></i> Student Search
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <i class="fas fa-user-plus"></i> Manage Class
+                </a>
+                <a href="settings.html" class="nav-link active">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="user-info">
+                    <p style="font-weight: 600; font-size: 0.9rem;">Professor X</p>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Admin</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Settings</h1>
+                    <p>Configure application preferences</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem;">
+                    General Settings</h3>
+
+                <div style="margin-bottom: 2rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Admin Secret
+                        Key</label>
+                    <div style="display: flex; gap: 1rem;">
+                        <input type="password" id="currentKey" value="admin" readonly
+                            style="flex: 1; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--text-secondary);">
+                        <button class="btn btn-primary"
+                            onclick="alert('To change the key, update the ADMIN_KEY environment variable in server.js')">Change</button>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Data
+                        Management</label>
+                    <button class="btn" onclick="alert('Backup feature coming soon!')"
+                        style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid #3b82f6;">
+                        <i class="fas fa-download"></i> Backup Database
+                    </button>
+                    <button class="btn" id="resetBtn"
+                        style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid #ef4444; margin-left: 1rem;">
+                        <i class="fas fa-trash"></i> Reset All Data
+                    </button>
+                    <br><br>
+                    <button id="refreshAllBtn" class="btn"
+                        style="width: 100%; justify-content: center; background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid #22c55e;">
+                        <i class="fas fa-sync"></i> Update All Student Data (Bulk Fetch)
+                    </button>
+                </div>
+
+                <div style="margin-bottom: 2rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 2rem;">
+                    <h3 style="color: var(--warning); margin-bottom: 1rem;">Danger Zone</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Remove a specific
+                        student from the database. This action cannot be undone.</p>
+
+                    <div style="display: flex; gap: 1rem; align-items: flex-end;">
+                        <div style="flex: 1;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Student
+                                Roll Number</label>
+                            <input type="text" id="deleteRoll" placeholder="e.g. 101"
+                                style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                        </div>
+                        <button id="deleteBtn" class="btn"
+                            style="padding: 12px 20px; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444;">
+                            Remove Student
+                        </button>
+                    </div>
+                </div>
+
+                <script>
+                    const IS_NODE = location.port === '3000';
+                    const HOSTNAME = location.hostname || 'localhost';
+                    const API_BASE = IS_NODE ? '' : `http://${HOSTNAME}:3000`;
+
+                    document.getElementById('deleteBtn').addEventListener('click', async () => {
+                        const roll = document.getElementById('deleteRoll').value.trim();
+                        if (!roll) { alert('Please enter a roll number'); return; }
+
+                        // Check authentication (already checked on page load, but double check key)
+                        const adminKey = localStorage.getItem('adminKey') || 'admin'; // Fallback or strict
+
+                        if (!confirm(`Are you sure you want to permanently delete student ${roll}?`)) return;
+
+                        try {
+                            const res = await fetch(`${API_BASE}/api/student/${roll}`, {
+                                method: 'DELETE',
+                                headers: { 'x-admin-key': adminKey }
+                            });
+
+                            if (res.ok) {
+                                alert('Student removed successfully');
+                                document.getElementById('deleteRoll').value = '';
+                            } else {
+                                const data = await res.json();
+                                alert('Error: ' + (data.error || res.statusText));
+                            }
+                        } catch (e) {
+                            console.error(e);
+                            alert('Request failed: ' + e.message + '. Is the server running?');
+                        }
+                    });
+
+                    document.getElementById('resetBtn').addEventListener('click', async () => {
+                        const adminKey = localStorage.getItem('adminKey') || 'admin';
+
+                        if (!confirm('Are you ABSOLUTELY SURE? This will delete ALL students from the database.\nThis action cannot be undone.')) return;
+
+                        try {
+                            const res = await fetch(`${API_BASE}/api/students/reset`, {
+                                method: 'DELETE',
+                                headers: { 'x-admin-key': adminKey }
+                            });
+
+                            if (res.ok) {
+                                alert('Database reset successfully. All students have been removed.');
+                            } else {
+                                const data = await res.json();
+                                alert('Reset failed: ' + (data.error || res.statusText));
+                            }
+                        } catch (e) {
+                            alert('Connection error: ' + e.message);
+                        }
+                    });
+
+                    document.getElementById('refreshAllBtn').addEventListener('click', async () => {
+                        const btn = document.getElementById('refreshAllBtn');
+                        const originalText = btn.innerHTML;
+                        const adminKey = localStorage.getItem('adminKey') || 'admin';
+
+                        if (!confirm('This will fetch fresh data for ALL students from GitHub, LeetCode, etc.\nIt main take a minute. Continue?')) return;
+
+                        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating... (Do not close)';
+                        btn.disabled = true;
+
+                        try {
+                            const res = await fetch(`${API_BASE}/api/students/refresh-all`, {
+                                method: 'POST',
+                                headers: { 'x-admin-key': adminKey }
+                            });
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                alert(data.message);
+                            } else {
+                                alert('Update failed');
+                            }
+                        } catch (e) {
+                            alert('Connection error: ' + e.message);
+                        } finally {
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                        }
+                    });
+                </script>
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>

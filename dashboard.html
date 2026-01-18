@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - CODIX</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        if (localStorage.getItem('teacherAuth') !== 'true') {
+            window.location.href = 'index.html';
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-cubes"></i>
+                <span>CODIX</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="dashboard.html" class="nav-link active">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="search.html" class="nav-link">
+                    <i class="fas fa-search"></i> Student Search
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <i class="fas fa-user-plus"></i> Manage Class
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="user-info">
+                    <p style="font-weight: 600; font-size: 0.9rem;">Professor X</p>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Admin</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Dashboard</h1>
+                    <p>Welcome back! Here's an overview of your class performance.</p>
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <button class="btn btn-primary" id="export-btn">
+                        <i class="fas fa-download"></i> Export Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <h3>Total Students</h3>
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    </div>
+                    <div class="stat-value" id="total-students">Loading...</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i> <span>Updated just now</span>
+                    </div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <h3>Avg LeetCode Solved</h3>
+                        <div class="stat-icon" style="color: #eab308;"><i class="fas fa-code"></i></div>
+                    </div>
+                    <div class="stat-value" id="avg-leetcode">0</div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <h3>Active on GitHub</h3>
+                        <div class="stat-icon" style="color: #3b82f6;"><i class="fab fa-github"></i></div>
+                    </div>
+                    <div class="stat-value" id="active-github">0%</div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-header">
+                        <h3>HackerRank Badges</h3>
+                        <div class="stat-icon" style="color: #22c55e;"><i class="fab fa-hackerrank"></i></div>
+                    </div>
+                    <div class="stat-value" id="total-badges">0</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-section">
+                <!-- Main Chart -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <div class="card-title" id="top-chart-title">Top Performers</div>
+                        <select id="top-metric-select">
+                            <option value="leetcode">LeetCode</option>
+                            <option value="github">GitHub</option>
+                            <option value="hackerrank">HackerRank</option>
+                        </select>
+                    </div>
+                    <div style="height: 300px;">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Side Widget: Needs Attention -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Needs Attention</div>
+                        <a href="#" style="font-size: 0.8rem; color: var(--primary); text-decoration: none;">View
+                            All</a>
+                    </div>
+                    <div class="attention-list" id="attention-list">
+                        <!-- Items injected by JS -->
+                        <div style="text-align: center; color: var(--text-secondary);">No alerts</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leaderboard -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Class Leaderboard</div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" placeholder="Filter..."
+                            style="padding: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; color: white;">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student Name</th>
+                                <th>Roll No</th>
+                                <th>LeetCode</th>
+                                <th>GitHub Repos</th>
+                                <th>HackerRank</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="student-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            <div class="modal-header">
+                <h2 id="modal-name">Student Name</h2>
+                <p id="modal-roll" style="color: var(--text-secondary); font-size: 1.1rem;"></p>
+            </div>
+            
+            <div class="modal-stats">
+                <div class="modal-stat-item">
+                    <div class="modal-stat-label">LeetCode Solved</div>
+                    <div class="modal-stat-value" id="modal-lc-solved">-</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">
+                        Rank: <span id="modal-lc-rank">-</span>
+                    </div>
+                </div>
+                <div class="modal-stat-item">
+                    <div class="modal-stat-label">GitHub Repos</div>
+                    <div class="modal-stat-value" id="modal-gh-repos">-</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">
+                        Contrib: <span id="modal-gh-contrib">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-badges">
+                <h4><i class="fas fa-certificate"></i> HackerRank Badges</h4>
+                <div id="modal-badges-list" class="badge-list">
+                    <!-- Badges injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const IS_NODE = location.port === '3000';
+        const HOSTNAME = location.hostname || 'localhost';
+        const API_BASE = IS_NODE ? '' : `http://${HOSTNAME}:3000`;
+        let allStudentsData = [];
+        let performanceChartInstance;
+        const HIDDEN_ROLL_NUMBERS = new Set(['STUDENT_TEST_001', 'DEPT_TEST_001']);
+
+        async function initDashboard() {
+            try {
+                // Fetch students
+                const response = await fetch(`${API_BASE}/api/students`);
+                if (!response.ok) throw new Error('Failed to fetch');
+                const students = await response.json();
+                
+                allStudentsData = students;
+
+                // Update specific counts
+                document.getElementById('total-students').textContent = students.length;
+
+                // Calculate averages
+                let totalLc = 0;
+                let activeGh = 0;
+                let totalBadges = 0;
+
+                students.forEach(s => {
+                    const lc = s.stats?.leetcode?.solved || 0;
+                    totalLc += (parseInt(lc) || 0);
+
+                    const gh = s.stats?.github?.repos || 0;
+                    if (parseInt(gh) > 0) activeGh++;
+
+                    // Simple Hackerrank heuristic
+                    if (s.stats?.hackerrank?.badges && s.stats.hackerrank.badges !== 'N/A') {
+                        totalBadges++;
+                    }
+                });
+
+                document.getElementById('avg-leetcode').textContent = students.length ? Math.round(totalLc / students.length) : 0;
+                document.getElementById('active-github').textContent = students.length ? Math.round((activeGh / students.length) * 100) + '%' : '0%';
+                document.getElementById('total-badges').textContent = totalBadges;
+
+                const metricSelect = document.getElementById('top-metric-select');
+                const initialMetric = metricSelect ? metricSelect.value : 'leetcode';
+                renderCharts(students, initialMetric);
+                renderLeaderboard(students);
+                renderAttentionList(students);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('total-students').innerHTML = '<span style="color:var(--danger)">Error</span>';
+            }
+        }
+
+        // Modal Functions
+        function openStudentModal(rollNumber) {
+            const student = allStudentsData.find(s => s.rollNumber === rollNumber);
+            if (!student) return;
+
+            document.getElementById('modal-name').textContent = student.name;
+            document.getElementById('modal-roll').textContent = student.rollNumber;
+            
+            // LeetCode
+            document.getElementById('modal-lc-solved').textContent = student.stats?.leetcode?.solved || '0';
+            document.getElementById('modal-lc-rank').textContent = student.stats?.leetcode?.ranking || 'N/A';
+            
+            // GitHub
+            document.getElementById('modal-gh-repos').textContent = student.stats?.github?.repos || '0';
+            document.getElementById('modal-gh-contrib').textContent = student.stats?.github?.contrib || '0';
+
+            // HackerRank Badges
+            const badgesContainer = document.getElementById('modal-badges-list');
+            badgesContainer.innerHTML = '';
+            
+            const badgesStr = student.stats?.hackerrank?.badges || '';
+            if (!badgesStr || badgesStr === 'N/A' || badgesStr === '-') {
+                badgesContainer.innerHTML = '<span style="color: var(--text-secondary);">No badges earned yet.</span>';
+            } else {
+                // Assuming badges are comma separated strings like "Java (5★), Python (4★)"
+                const badges = badgesStr.split(',').map(b => b.trim());
+                badges.forEach(badge => {
+                    if(badge) {
+                        const chip = document.createElement('div');
+                        chip.className = 'badge-chip';
+                        chip.textContent = badge;
+                        badgesContainer.appendChild(chip);
+                    }
+                });
+            }
+
+            document.getElementById('student-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('student-modal').classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('student-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('student-modal')) {
+                closeModal();
+            }
+        });
+
+
+        function getMetricValue(student, metric) {
+            if (metric === 'github') {
+                return parseInt(student.stats?.github?.repos) || 0;
+            }
+            if (metric === 'hackerrank') {
+                const rawPoints = student.stats?.hackerrank?.points;
+                const numericPoints = typeof rawPoints === 'number'
+                    ? rawPoints
+                    : parseInt(rawPoints);
+
+                if (!isNaN(numericPoints) && numericPoints > 0) {
+                    return numericPoints;
+                }
+
+                const badgesStr = student.stats?.hackerrank?.badges || '';
+                if (!badgesStr || badgesStr === 'N/A' || badgesStr === 'None') {
+                    return 0;
+                }
+
+                let totalStars = 0;
+                const starRegex = /(\d+)\s*★|★\s*(\d+)/g;
+                let match;
+
+                while ((match = starRegex.exec(badgesStr)) !== null) {
+                    const val = match[1] || match[2];
+                    totalStars += parseInt(val, 10) || 0;
+                }
+
+                if (totalStars > 0) {
+                    return totalStars;
+                }
+
+                return badgesStr
+                    .split(',')
+                    .map(b => b.trim())
+                    .filter(b => b && b.toLowerCase() !== 'none')
+                    .length;
+            }
+            return parseInt(student.stats?.leetcode?.solved) || 0;
+        }
+
+        function renderCharts(students, metric) {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            const currentMetric = metric || 'leetcode';
+
+            const sorted = [...students]
+                .sort((a, b) => getMetricValue(b, currentMetric) - getMetricValue(a, currentMetric))
+                .slice(0, 5);
+
+            let datasetLabel = 'LeetCode Solved';
+            let backgroundColor = 'rgba(234, 179, 8, 0.6)';
+            let borderColor = 'rgba(234, 179, 8, 1)';
+
+            if (currentMetric === 'github') {
+                datasetLabel = 'GitHub Repos';
+                backgroundColor = 'rgba(88, 166, 255, 0.6)';
+                borderColor = 'rgba(88, 166, 255, 1)';
+            } else if (currentMetric === 'hackerrank') {
+                datasetLabel = 'HackerRank Points';
+                backgroundColor = 'rgba(46, 200, 102, 0.6)';
+                borderColor = 'rgba(46, 200, 102, 1)';
+            }
+
+            const titleEl = document.getElementById('top-chart-title');
+            if (titleEl) {
+                if (currentMetric === 'github') {
+                    titleEl.textContent = 'Top Performers (GitHub)';
+                } else if (currentMetric === 'hackerrank') {
+                    titleEl.textContent = 'Top Performers (HackerRank)';
+                } else {
+                    titleEl.textContent = 'Top Performers (LeetCode)';
+                }
+            }
+
+            if (performanceChartInstance) {
+                performanceChartInstance.destroy();
+            }
+
+            const top5 = sorted;
+
+            performanceChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top5.map(s => s.name.split(' ')[0]),
+                    datasets: [{
+                        label: datasetLabel,
+                        data: top5.map(s => getMetricValue(s, currentMetric)),
+                        backgroundColor,
+                        borderColor,
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderLeaderboard(students) {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            // Sort by LeetCode solved desc
+            const visibleStudents = students.filter(s => !HIDDEN_ROLL_NUMBERS.has(s.rollNumber));
+            const sorted = [...visibleStudents].sort((a, b) => (parseInt(b.stats?.leetcode?.solved) || 0) - (parseInt(a.stats?.leetcode?.solved) || 0));
+
+            sorted.forEach((s, index) => {
+                const rank = index + 1;
+                let badgeClass = '';
+                if (rank === 1) badgeClass = 'rank-1';
+                else if (rank === 2) badgeClass = 'rank-2';
+                else if (rank === 3) badgeClass = 'rank-3';
+
+                const rankHtml = badgeClass
+                    ? `<div class="rank-badge ${badgeClass}">${rank}</div>`
+                    : `<span style="padding-left: 8px; color: var(--text-secondary);">${rank}</span>`;
+
+                const row = `
+                    <tr>
+                        <td>${rankHtml}</td>
+                        <td><div style="display:flex; align-items:center; gap:0.5rem;"><div class="avatar" style="width:24px; height:24px; font-size: 0.6rem;"></div> ${s.name}</div></td>
+                        <td><span class="clickable-roll" onclick="openStudentModal('${s.rollNumber}')">${s.rollNumber}</span></td>
+                        <td>${s.stats?.leetcode?.solved || 0}</td>
+                        <td>${s.stats?.github?.repos || 0}</td>
+                        <td>${s.stats?.hackerrank?.badges || '-'}</td>
+                        <td><span style="color: var(--success); font-size: 0.8rem;">● Active</span></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function exportData() {
+            if (!allStudentsData.length) {
+                alert('Data not loaded yet. Please wait a moment.');
+                return;
+            }
+
+            const exportStudents = allStudentsData.filter(s => !HIDDEN_ROLL_NUMBERS.has(s.rollNumber));
+            if (!exportStudents.length) {
+                alert('No data available to export.');
+                return;
+            }
+
+            const headers = [
+                'Roll Number',
+                'Name',
+                'LeetCode Solved',
+                'LeetCode Ranking',
+                'GitHub Repos',
+                'GitHub Followers',
+                'GitHub Contrib',
+                'HackerRank Badges',
+                'HackerRank Points'
+            ];
+
+            const rows = exportStudents.map(s => [
+                s.rollNumber || '',
+                s.name || '',
+                s.stats?.leetcode?.solved || '',
+                s.stats?.leetcode?.ranking || '',
+                s.stats?.github?.repos || '',
+                s.stats?.github?.followers || '',
+                s.stats?.github?.contrib || '',
+                s.stats?.hackerrank?.badges || '',
+                s.stats?.hackerrank?.points || ''
+            ]);
+
+            const csvLines = [];
+            csvLines.push(headers.join(','));
+            rows.forEach(row => {
+                const line = row
+                    .map(value => {
+                        const str = String(value).replace(/"/g, '""');
+                        return `"${str}"`;
+                    })
+                    .join(',');
+                csvLines.push(line);
+            });
+
+            const csvContent = csvLines.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'students-data.csv';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function renderAttentionList(students) {
+            const container = document.getElementById('attention-list');
+            container.innerHTML = '';
+
+            // Logic: Students with 0 LeetCode solved
+            const needingAttention = students.filter(s => !s.stats?.leetcode?.solved || parseInt(s.stats.leetcode.solved) === 0).slice(0, 3);
+
+            if (needingAttention.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-secondary);">Everyone is doing great!</div>';
+                return;
+            }
+
+            needingAttention.forEach(s => {
+                container.innerHTML += `
+                    <div class="attention-item">
+                        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.2); color: #ef4444; width: 36px; height: 36px; font-size: 1rem;">
+                            <i class="fas fa-exclamation"></i>
+                        </div>
+                        <div class="attention-info">
+                            <h4>${s.name}</h4>
+                            <p>No LeetCode activity detected.</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        document.getElementById('top-metric-select').addEventListener('change', function (e) {
+            if (!allStudentsData.length) return;
+            renderCharts(allStudentsData, e.target.value);
+        });
+
+        document.getElementById('export-btn').addEventListener('click', exportData);
+
+        initDashboard();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Search - CODIX</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        if (localStorage.getItem('teacherAuth') !== 'true') {
+            window.location.href = 'index.html';
+        }
+    </script>
+    <style>
+        .student-row {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .student-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Force dropdown options to be visible on all browsers */
+        select option,
+        select optgroup {
+            background-color: #1a1a1a;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-cubes"></i>
+                <span>CODIX</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="search.html" class="nav-link active">
+                    <i class="fas fa-search"></i> Student Search
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <i class="fas fa-user-plus"></i> Manage Class
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="user-info">
+                    <p style="font-weight: 600; font-size: 0.9rem;">Professor X</p>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Admin</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Student Details</h1>
+                    <p>Select a department to view the class list</p>
+                </div>
+            </div>
+
+            <!-- Search Box -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <!-- Department Select -->
+                    <div style="flex: 1;">
+                        <label
+                            style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.85rem;">Select
+                            Department / Section</label>
+                        <select id="dept-select" onchange="renderClassList()"
+                            style="width: 100%; padding: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;">
+                            <option value="" style="color: black;">-- Select Class --</option>
+                            <optgroup label="CSE">
+                                <option value="CSE A">CSE A</option>
+                                <option value="CSE B">CSE B</option>
+                                <option value="CSE C">CSE C</option>
+                                <option value="CSE D">CSE D</option>
+                                <option value="CSE E">CSE E</option>
+                                <option value="CSE F">CSE F</option>
+                            </optgroup>
+                            <optgroup label="ECE">
+                                <option value="ECE A">ECE A</option>
+                                <option value="ECE B">ECE B</option>
+                                <option value="ECE C">ECE C</option>
+                            </optgroup>
+                            <option value="IT">IT</option>
+                            <option value="CS">CS</option>
+                            <option value="MECH">MECH</option>
+                            <option value="EEE">EEE</option>
+                            <option value="CIVIL">CIVIL</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
+                <!-- Class List (Left Side) -->
+                <div id="class-list-container" class="card" style="display: none; padding: 0;">
+                    <div class="card-header" style="padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <div class="card-title">Class Roster <span id="student-count"
+                                style="font-size: 0.8em; color: var(--text-secondary); font-weight: 400; margin-left: 0.5rem;">(0)</span>
+                        </div>
+                    </div>
+                    <div id="roster-list" style="max-height: 500px; overflow-y: auto;">
+                        <!-- Rows injected here -->
+                    </div>
+                </div>
+
+                <!-- Profile View (Right Side) -->
+                <div id="student-content" style="display: none; animation: fadeIn 0.3s ease-in;">
+                    <div class="card" style="position: sticky; top: 1rem;">
+                        <div class="page-header" style="margin-bottom: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <div
+                                    style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--primary), var(--purple)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white;">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                                <div>
+                                    <h2 id="student-name" style="margin: 0; font-size: 1.5rem;">Student Name</h2>
+                                    <p style="margin: 0; color: var(--text-secondary);">
+                                        <span id="student-dept"
+                                            style="background: rgba(255, 255, 255, 0.1); padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; margin-right: 8px;">DEPT</span>
+                                        <span id="student-roll">Roll No</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid" style="grid-template-columns: 1fr; gap: 1rem;">
+                            <!-- HackerRank Card -->
+                            <div class="card stat-card"
+                                style="border-top: 4px solid #2ec866; background: rgba(0,0,0,0.2);">
+                                <div class="stat-header">
+                                    <h3 style="color: #2ec866;">HackerRank</h3>
+                                    <div class="stat-icon"><i class="fab fa-hackerrank"></i></div>
+                                </div>
+                                <div style="margin-top: 1rem;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Badges/Rank</span>
+                                        <span id="hr-badges" style="font-weight: 700;">-</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Points</span>
+                                        <span id="hr-points">-</span>
+                                    </div>
+                                </div>
+                                <button onclick="updateProfile('hackerrank')" class="btn"
+                                    style="margin-top: 1rem; width: 100%; justify-content: center; background: rgba(46, 200, 102, 0.1); color: #2ec866;">
+                                    Refresh Data
+                                </button>
+                            </div>
+
+                            <!-- LeetCode Card -->
+                            <div class="card stat-card"
+                                style="border-top: 4px solid #eab308; background: rgba(0,0,0,0.2);">
+                                <div class="stat-header">
+                                    <h3 style="color: #eab308;">LeetCode</h3>
+                                    <div class="stat-icon"><i class="fas fa-code"></i></div>
+                                </div>
+                                <div style="margin-top: 1rem;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Solved</span>
+                                        <span id="lc-solved" style="font-weight: 700;">-</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Ranking</span>
+                                        <span id="lc-ranking">-</span>
+                                    </div>
+                                </div>
+                                <button onclick="updateProfile('leetcode')" class="btn"
+                                    style="margin-top: 1rem; width: 100%; justify-content: center; background: rgba(234, 179, 8, 0.1); color: #eab308;">
+                                    Refresh Data
+                                </button>
+                            </div>
+
+                            <!-- GitHub Card -->
+                            <div class="card stat-card"
+                                style="border-top: 4px solid #3b82f6; background: rgba(0,0,0,0.2);">
+                                <div class="stat-header">
+                                    <h3 style="color: #3b82f6;">GitHub</h3>
+                                    <div class="stat-icon"><i class="fab fa-github"></i></div>
+                                </div>
+                                <div style="margin-top: 1rem;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Repos</span>
+                                        <span id="gh-repos" style="font-weight: 700;">-</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span style="color: var(--text-secondary);">Followers</span>
+                                        <span id="gh-followers">-</span>
+                                    </div>
+                                </div>
+                                <button onclick="updateProfile('github')" class="btn"
+                                    style="margin-top: 1rem; width: 100%; justify-content: center; background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                                    Refresh Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const IS_NODE = location.port === '3000';
+        const BASE = IS_NODE ? '' : `http://${location.hostname}:3000`;
+        let allStudents = [];
+        let currentStudent = null;
+
+        async function loadStudentList() {
+            try {
+                const res = await fetch(`${BASE}/api/students`);
+                if (res.ok) {
+                    allStudents = await res.json();
+                }
+            } catch (e) {
+                console.error("Failed to load students list", e);
+            }
+        }
+        loadStudentList();
+
+        function renderClassList() {
+            const dept = document.getElementById('dept-select').value;
+            const container = document.getElementById('class-list-container');
+            const list = document.getElementById('roster-list');
+            const profile = document.getElementById('student-content');
+
+            // Hide profile on dept change
+            profile.style.display = 'none';
+            currentStudent = null;
+
+            if (!dept) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+            list.innerHTML = '';
+
+            const filtered = allStudents.filter(s => (s.department || 'Other') === dept);
+            filtered.sort((a, b) => a.rollNumber.localeCompare(b.rollNumber)); // Sort by Roll No
+
+            document.getElementById('student-count').textContent = `(${filtered.length})`;
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No students found in this section.</div>';
+                return;
+            }
+
+            filtered.forEach(s => {
+                const row = document.createElement('div');
+                row.className = 'student-row';
+                row.innerHTML = `
+                    <div style="font-weight: 500;">${s.rollNumber}</div>
+                    <div style="color: var(--text-secondary);">${s.name}</div>
+                    <i class="fas fa-chevron-right" style="font-size: 0.6em; color: var(--text-secondary);"></i>
+                `;
+                row.onclick = () => viewStudent(s);
+                list.appendChild(row);
+            });
+        }
+
+        async function viewStudent(student) {
+            currentStudent = student;
+            const content = document.getElementById('student-content');
+
+            // Fill Data
+            document.getElementById('student-name').textContent = student.name;
+            document.getElementById('student-roll').textContent = student.rollNumber;
+            document.getElementById('student-dept').textContent = student.department || 'General';
+
+            updateUIStats(student);
+
+            content.style.display = 'block';
+        }
+
+        function updateUIStats(student) {
+            document.getElementById('lc-solved').textContent = student.stats?.leetcode?.solved || '0';
+            document.getElementById('lc-ranking').textContent = student.stats?.leetcode?.ranking || 'N/A';
+
+            document.getElementById('gh-repos').textContent = student.stats?.github?.repos || '0';
+            document.getElementById('gh-followers').textContent = student.stats?.github?.followers || '-';
+
+            // Fix HackerRank Access
+            document.getElementById('hr-badges').textContent = student.stats?.hackerrank?.badges || student.stats?.hackerrank?.rank || 'N/A';
+            document.getElementById('hr-points').textContent = student.stats?.hackerrank?.points || '-';
+        }
+
+        async function updateProfile(platform) {
+            if (!currentStudent) return;
+
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = 'Updating...';
+            btn.disabled = true;
+
+            try {
+                // Fetch fresh data for this student
+                const res = await fetch(`${BASE}/api/student/${currentStudent.rollNumber}`);
+                if (res.ok) {
+                    const freshData = await res.json();
+
+                    // Update local cache
+                    const idx = allStudents.findIndex(s => s.rollNumber === freshData.rollNumber);
+                    if (idx !== -1) allStudents[idx] = freshData;
+                    currentStudent = freshData;
+
+                    updateUIStats(freshData);
+                } else {
+                    alert('Failed to refresh data');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Connection error');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

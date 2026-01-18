@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - CODIX</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .form-container {
+            background: var(--bg-card);
+            padding: 3rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            max-width: 600px;
+            margin: 0 auto;
+            border: var(--glass-border);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .submit-btn:hover {
+            background-color: #238636;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            color: var(--link);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .success-message {
+            background-color: rgba(46, 160, 67, 0.15);
+            color: #2EA043;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: none;
+            border: 1px solid rgba(46, 160, 67, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-user-plus"></i> Add New Student</h1>
+            <p>Enter student details to track their progress</p>
+            <div style="margin-top: 1.5rem;">
+                <a href="dashboard.html" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Home
+                </a>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div id="success-msg" class="success-message">Student added successfully!</div>
+            <div class="form-group">
+                <label for="adminKey">Admin Key *</label>
+                <input type="password" id="adminKey" name="adminKey" required placeholder="Enter admin key">
+            </div>
+            
+            <form id="add-student-form">
+                <div class="form-group">
+                    <label for="rollNumber">Roll Number *</label>
+                    <input type="text" id="rollNumber" name="rollNumber" required placeholder="e.g. 101">
+                </div>
+                
+                <div class="form-group">
+                    <label for="name">Full Name *</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g. John Doe">
+                </div>
+                
+                <div class="form-group">
+                    <label for="github">GitHub Username</label>
+                    <input type="text" id="github" name="github" placeholder="e.g. octocat">
+                </div>
+                
+                <div class="form-group">
+                    <label for="leetcode">LeetCode Username</label>
+                    <input type="text" id="leetcode" name="leetcode" placeholder="e.g. leetcode">
+                </div>
+                
+                <div class="form-group">
+                    <label for="hackerrank">HackerRank Username</label>
+                    <input type="text" id="hackerrank" name="hackerrank" placeholder="e.g. hackerrank">
+                </div>
+
+                <button type="submit" class="submit-btn">Add Student</button>
+            </form>
+            
+            <center>
+                <a href="dashboard.html" class="back-link">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Home
+                </a>
+            </center>
+
+            <div style="margin-top: 3rem; border-top: 1px solid #eee; padding-top: 2rem;">
+                <h3><i class="fas fa-file-upload"></i> Bulk Import</h3>
+                <p style="font-size: 0.9rem; color: #666; margin-bottom: 1rem;">
+                    Upload an Excel-exported CSV file with columns: roll_no, name, hackerrank_url, leetcode_url, github_url.
+                </p>
+                <input type="file" id="bulkFile" accept=".csv" style="margin-bottom: 1rem;">
+                <button id="bulkBtn" class="submit-btn" style="background-color: #3498db;">Import Excel Sheet</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Single Student Entry
+        document.getElementById('add-student-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const adminKey = document.getElementById('adminKey').value;
+            if (!adminKey) {
+                alert('Admin key is required');
+                return;
+            }
+            localStorage.setItem('adminKey', adminKey);
+            
+            const formData = {
+                rollNumber: document.getElementById('rollNumber').value,
+                name: document.getElementById('name').value,
+                usernames: {
+                    github: document.getElementById('github').value || 'N/A',
+                    leetcode: document.getElementById('leetcode').value || 'N/A',
+                    hackerrank: document.getElementById('hackerrank').value || 'N/A'
+                }
+            };
+
+            try {
+                const response = await fetch('/api/students', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-key': adminKey
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    showSuccess('Student added successfully!');
+                    document.getElementById('add-student-form').reset();
+                } else {
+                    alert('Error adding student');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to connect to server');
+            }
+        });
+
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (line[i + 1] === '"') {
+                            current += '"';
+                            i++;
+                        } else {
+                            inQuotes = false;
+                        }
+                    } else {
+                        current += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        result.push(current);
+                        current = '';
+                    } else {
+                        current += ch;
+                    }
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function parseStudentsFromCsv(text) {
+            const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) {
+                return [];
+            }
+
+            const header = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
+            const expectedHeader = ['roll_no', 'name', 'hackerrank_url', 'leetcode_url', 'github_url'];
+            if (expectedHeader.some((h, idx) => header[idx] !== h)) {
+                throw new Error('Invalid header. Expected: ' + expectedHeader.join(', '));
+            }
+
+            const students = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCsvLine(lines[i]).map(c => c.trim());
+                if (cols.length === 1 && cols[0] === '') continue;
+                const [rollNo, name, hrUrl, lcUrl, ghUrl] = cols;
+                if (!rollNo || !name) continue;
+
+                const urls = { hackerrank: hrUrl, leetcode: lcUrl, github: ghUrl };
+                for (const key of Object.keys(urls)) {
+                    const v = urls[key];
+                    if (v && !v.startsWith('https://')) {
+                        throw new Error('Invalid URL for ' + key + ' on roll_no ' + rollNo + '. Must start with https://');
+                    }
+                }
+
+                students.push({
+                    rollNumber: rollNo,
+                    name: name,
+                    usernames: {
+                        hackerrank: hrUrl || 'N/A',
+                        leetcode: lcUrl || 'N/A',
+                        github: ghUrl || 'N/A'
+                    }
+                });
+            }
+            return students;
+        }
+
+        document.getElementById('bulkBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('bulkFile');
+            const file = fileInput.files[0];
+            const adminKey = document.getElementById('adminKey').value || localStorage.getItem('adminKey') || '';
+            
+            if (!file) {
+                alert('Please select an Excel CSV file first.');
+                return;
+            }
+            if (!adminKey) {
+                alert('Admin key is required');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const csvText = e.target.result;
+                    const students = parseStudentsFromCsv(csvText);
+                    if (!students.length) {
+                        alert('No valid student rows found in the file.');
+                        return;
+                    }
+
+                    const response = await fetch('/api/students/bulk', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+                        body: JSON.stringify(students)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        showSuccess(result.message || 'Import successful');
+                        fileInput.value = '';
+                    } else {
+                        alert('Error importing data');
+                    }
+
+                } catch (err) {
+                    alert(err.message || 'Invalid file format.');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function showSuccess(message) {
+            const msg = document.getElementById('success-msg');
+            msg.textContent = message;
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+    </script>
+</body>
+</html>
